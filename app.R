@@ -31,6 +31,10 @@ library(httr)
 library(jsonlite)
 #library(GET)
 
+# für databricks-connection
+library(DBI)
+library(odbc)
+
 library(dplyr)
 
 # read manual data =============================================================
@@ -43,13 +47,12 @@ data_manual <- readdata_maual()
 
 source("./functions/load_price_data.R")
 source("./functions/createdata_portfolio.R")
+source("./functions/db_connection.R")
 
-data_depot <- bind_rows(
-  load_price_data("IE00B5BMR087", type = "depot"),
-  load_price_data("IE00BK5BQT80", type = "depot"),
-  load_price_data("LU0908500753", type = "depot")
-)
+conn <- connect_databricks()
 
+
+data_depot <- load_price_data(id = NULL, type = "depot")
 data_wallet <- load_price_data("BTC", type = "wallet")
 
 data_sparbrief <- load_price_data(id = "Sparbrief_ING_231207", type = "sparbrief")
