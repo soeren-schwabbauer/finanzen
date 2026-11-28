@@ -1,6 +1,4 @@
 
-rm(list = ls())
-
 # for shiny
 library(shiny)
 library(shinyjs)
@@ -37,6 +35,8 @@ library(odbc)
 
 library(dplyr)
 
+readRenviron(".Renviron")
+
 # read manual data =============================================================
 
 source("./functions/readdata_manual.R")
@@ -52,7 +52,7 @@ source("./functions/db_connection.R")
 conn <- connect_databricks()
 
 
-data_depot <- load_price_data(id = NULL, type = "depot")
+data_depot <- load_price_data(id = NULL, type = "depot", conn = conn)
 data_wallet <- load_price_data("BTC", type = "wallet")
 
 data_sparbrief <- load_price_data(id = "Sparbrief_ING_231207", type = "sparbrief")

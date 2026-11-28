@@ -1,26 +1,25 @@
-library(dplyr)
-library(tidyr)
-library(readr)
-
-library(DBI)
-library(dplyr)
-library(tidyr)
-library(readr)
-
-load_price_data <- function(id, type = c("depot", "wallet", "sparbrief")) {
+load_price_data <- function(id = NULL,
+                            type = c("depot", "wallet", "sparbrief"),
+                            conn = NULL) {
   
   type <- match.arg(type)
   
   if (type == "depot") {
     
-    data <- dbGetQuery(
+    if (is.null(conn) || !DBI::dbIsValid(conn)) {
+      stop("Keine gültige Databricks-Verbindung.")
+    }
+    
+    data <- DBI::dbGetQuery(
       conn,
-      paste0(
-        "SELECT date AS datum, close_eur AS preis, isin as id
-         FROM workspace.finanzen_prices.etf_daily_closing_prices
-         ORDER BY date"
-      )
+      "SELECT
+          date AS datum,
+          close_eur AS preis,
+          isin AS id
+       FROM workspace.finanzen_prices.etf_daily_closing_prices
+       ORDER BY isin, date"
     )
+    
     
   } else {
     
