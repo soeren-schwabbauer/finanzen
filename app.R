@@ -52,9 +52,7 @@ data_depot <- bind_rows(
 
 data_wallet <- load_price_data("BTC", type = "wallet")
 
-data_sparbrief <- load_price_data(id = "Sparbrief_ING_231207", type = "sparbrief")
-
-data_historical <- list(depot = data_depot, sparbrief = data_sparbrief, wallet = data_wallet)
+data_historical <- list(depot = data_depot, wallet = data_wallet)
 
 # portfolio data has information on amount and price, and computes the saldo
 data_portfolio <- createdata_portfolio(manualdata = data_manual, historicaldata = data_historical)
