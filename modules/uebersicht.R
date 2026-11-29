@@ -58,9 +58,17 @@ uebersichtUI <- function(id, finanzkonto, bank_konto) {
       
       # NEU: Drawdown als Zeitreihe (in %)
       nav_panel(
-        title = "Drawdown",
+        title = "% Drawdown",
         card_body(
           highchartOutput(ns("drawdown_plot"))
+        )
+      ),
+      
+      # Absolute Drawdown als Zeitreihe (in Euro)
+      nav_panel(
+        title = "Abs. Drawdown",
+        card_body(
+          highchartOutput(ns("drawdown_abs_plot"))
         )
       ),
       
@@ -140,6 +148,11 @@ uebersichtServer <- function(id, MANUALDATA, PORTFOLIODATA, INFLATIONDATA, bank_
       dd <- (x / peak - 1) * 100
       dd[is.infinite(dd)] <- NA_real_
       dd
+    }
+    
+    calc_drawdown_abs <- function(x) {
+      peak <- cummax(x)
+      x - peak
     }
     
     # % Veränderung ggü. (datum %m-% months(k)) mit "letzter <= target_date" Logik
@@ -722,6 +735,53 @@ uebersichtServer <- function(id, MANUALDATA, PORTFOLIODATA, INFLATIONDATA, bank_
         ) %>%
         hc_title(text = "")
     })
+    
+    # -------------------------------------------------------------------------
+    # Absolute Drawdown Plot (in Euro) für mit/ohne Rendite
+    # -------------------------------------------------------------------------
+    output$drawdown_abs_plot <- renderHighchart({
+      
+      df <- data_vermoegen() %>%
+        arrange(datum) %>%
+        mutate(
+          dd_mit  = calc_drawdown_abs(mit_rendite_mit_inflation),
+          dd_ohne = calc_drawdown_abs(ohne_rendite_mit_inflation),
+          datum_TS = datetime_to_timestamp(as.POSIXct(datum))
+        )
+      
+      series_dd_mit  <- map2(df$datum_TS, df$dd_mit,  ~ list(x = .x, y = .y))
+      series_dd_ohne <- map2(df$datum_TS, df$dd_ohne, ~ list(x = .x, y = .y))
+      
+      highchart() %>%
+        hc_chart(type = "area") %>%
+        hc_xAxis(type = "datetime", title = list(text = "Datum")) %>%
+        hc_yAxis(
+          title = list(text = "Absolute Drawdown (€)"),
+          max = 0
+        ) %>%
+        hc_add_series(name = "Drawdown (Mit Rendite)",  data = series_dd_mit,  type = "area") %>%
+        hc_add_series(name = "Drawdown (Ohne Rendite)", data = series_dd_ohne, type = "area") %>%
+        hc_tooltip(
+          shared = TRUE,
+          formatter = JS(
+            "function() {
+               var points = this.points || [];
+               var tooltip = '<b>' + Highcharts.dateFormat('%b %e, %Y', this.x) + '</b><br>';
+               points = points.sort(function(a, b) { return b.y - a.y; });
+               points.forEach(function(point) {
+                 if (point.y !== null && point.y !== undefined) {
+                   tooltip += '<span style=\"color:' + point.color + '\">●</span> ' +
+                              point.series.name + ': ' +
+                              Highcharts.numberFormat(point.y, 0, ',', '.') + ' €<br>';
+                 }
+               });
+               return tooltip;
+             }"
+          )
+        ) %>%
+        hc_title(text = "")
+    })
+    
     
   })
 }
